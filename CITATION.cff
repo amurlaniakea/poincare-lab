@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Si usas este software, cítalo así."
+title: "poincare-lab: geodésicas en el Disco de Poincaré"
+version: 0.1.0
+license: AGPL-3.0-or-later
+authors:
+  - family-names: "Sordo Martínez"
+    given-names: "Pedro"
+    email: amurlaniakea@gmail.com
+repository-code: "https://github.com/amurlaniakea/poincare-lab"

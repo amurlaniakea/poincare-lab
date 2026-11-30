@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- SPDX-FileCopyrightText: 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com> -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Geodésicas en el Disco de Poincaré · laboratorio 0-deps</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <p class="lema">«Tecnósfera al servicio de la Biósfera.» — «La Paz Es El Camino.»</p>
+  </header>
+  <main class="lab">
+    <aside class="panel">
+      <h1>Disco de Poincaré</h1>
+      <p class="sub">ds² = 4L²(dx²+dy²) / (1−|z|²)² &nbsp; K = −1/L²</p>
+
+      <label for="L">Radio de curvatura L <output id="L-out"></output></label>
+      <input id="L" type="range" min="0.5" max="3" step="0.1" value="1">
+
+      <label for="rc">Corte UV |z| ≤ r_c <output id="rc-out"></output></label>
+      <input id="rc" type="range" min="0.8" max="0.999" step="0.001" value="0.97">
+
+      <label for="fan">Abanico de geodésicas N <output id="fan-out"></output></label>
+      <input id="fan" type="range" min="1" max="24" step="1" value="1">
+
+      <label for="grid">Cuadrícula hiperbólica</label>
+      <select id="grid">
+        <option value="none">ninguna</option>
+        <option value="ideal" selected>geodésicas entre puntos ideales</option>
+        <option value="both">geodésicas + círculos equidistantes</option>
+      </select>
+
+      <button id="reset" type="button">Reiniciar</button>
+
+      <p class="help">Pulsa dentro del disco para fijar el origen. Sin soltar, arrastra para orientar el vector de disparo; al moverlo la geodésica se recalcula.</p>
+
+      <pre id="out" aria-live="polite"></pre>
+
+    </aside>
+
+    <section class="stage">
+      <canvas id="cv" aria-label="Disco de Poincaré con geodésicas hiperbólicas"></canvas>
+    </section>
+  </main>
+  <footer class="firma">
+    <a href="https://github.com/amurlaniakea/poincare-lab" rel="noopener"><span class="mago">MagoPredator</span> <span class="spain">SPAIN</span></a>
+    <span>código fuente · AGPL-3.0-or-later</span>
+    <span>© 2026 Pedro Sordo Martínez</span>
+  </footer>
+  <script src="js/app.js"></script>
+</body>
+</html>
