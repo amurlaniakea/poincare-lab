@@ -1,8 +1,12 @@
 # poincare-lab
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24732887.svg)](https://doi.org/10.5281/zenodo.24732887)
+
 Laboratorio didáctico e interactivo de geodésicas en el Disco de Poincaré (geometría hiperbólica, AdS/CFT de juguete). HTML/CSS/JS planos, cero dependencias.
 
 **Demo:** https://amurlaniakea.github.io/poincare-lab/
+
+![Captura de poincare-lab: disco de Poincaré con geodésicas y panel de datos](docs/screenshot.png)
 
 ## Qué incluye
 - Geodésicas por disparo (clic y arrastre), abanico de N geodésicas y cuadrícula hiperbólica.
@@ -20,7 +24,18 @@ Laboratorio didáctico e interactivo de geodésicas en el Disco de Poincaré (ge
 Abre `index.html` o sirve la carpeta con `python3 -m http.server 8000`.
 
 ## Cómo citar
-Ver `CITATION.cff`.
+DOI de la versión v0.1.0: [10.5281/zenodo.24732887](https://doi.org/10.5281/zenodo.24732887). Ver también `CITATION.cff`.
+
+```bibtex
+@software{sordo_martinez_poincare_lab_2026,
+  author  = {Sordo Martínez, Pedro},
+  title   = {poincare-lab: geodésicas en el Disco de Poincaré},
+  year    = {2026},
+  version = {v0.1.0},
+  doi     = {10.5281/zenodo.24732887},
+  url     = {https://doi.org/10.5281/zenodo.24732887}
+}
+```
 
 ## Licencia
 AGPL-3.0-or-later (texto completo en `LICENSE`).
