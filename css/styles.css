@@ -79,3 +79,5 @@ canvas { width: min(100%, calc(100vh - 110px)); aspect-ratio: 1 / 1; background:
   .panel { border-right: 0; border-bottom: 1px solid var(--line); }
   canvas { width: 100%; }
 }
+
+input[type=range]:disabled { opacity: 0.35; cursor: not-allowed; }

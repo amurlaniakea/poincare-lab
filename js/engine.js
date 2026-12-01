@@ -127,7 +127,46 @@
     return e ? hdist(e.a, e.b, L) - 2 * L * Math.log(1 / (1 - rc)) : null;
   }
 
-  return { dot, len, norm, rot, wrapPi, hdist, arcFromCenter, geodesicFromPointDir, geodesicFromIdeal,
+  // ---- TRIÁNGULO HIPERBÓLICO ------------------------------------------------
+  // Dirección (unitaria, euclídea) en p de la geodésica que va hacia q.
+  // La isometría w = (z − p)/(1 − p̄·z) lleva p al origen y su derivada en p es 1/(1−|p|²) > 0,
+  // luego conserva la dirección: la tangente en p hacia q es la dirección de w(q).
+  function directionTo(p, q) {
+    const nx = q.x - p.x, ny = q.y - p.y;
+    const dx = 1 - (p.x * q.x + p.y * q.y), dy = -(p.x * q.y - p.y * q.x);   // 1 − p̄·q
+    const m = dx * dx + dy * dy;
+    return norm({ x: (nx * dx + ny * dy) / m, y: (ny * dx - nx * dy) / m });
+  }
+
+  // Ángulo en p entre las geodésicas hacia q y hacia r. El modelo es conforme: el ángulo
+  // euclídeo entre las tangentes ES el ángulo hiperbólico.
+  function angleAt(p, q, r) {
+    const u = directionTo(p, q), v = directionTo(p, r);
+    return Math.atan2(Math.abs(u.x * v.y - u.y * v.x), dot(u, v));
+  }
+
+  // Puntos del segmento geodésico p→q (n+1 puntos), parametrizado por longitud propia.
+  function segmentPoints(p, q, n = 80) {
+    const u = directionTo(p, q), d = hdist(p, q, 1), out = [];
+    for (let i = 0; i <= n; i++) out.push(pointAtDistance(p, u, (i / n) * d));
+    return out;
+  }
+
+  // Triángulo A,B,C: ángulos (en A,B,C), lados a=BC, b=CA, c=AB (físicos, con L),
+  // suma, déficit δ = π − Σ y área por Gauss–Bonnet:  Área = L²·δ  (K = −1/L²).
+  // lawResidual: |ángulo por tangentes − ángulo por la ley hiperbólica de cosenos| (máx. de los tres),
+  //   cos α = (cosh b̂ cosh ĉ − cosh â) / (sinh b̂ sinh ĉ),  con â = a/L, etc.
+  function triangle(A, B, C, L = 1) {
+    const ang = [angleAt(A, B, C), angleAt(B, C, A), angleAt(C, A, B)];
+    const sides = { a: hdist(B, C, L), b: hdist(C, A, L), c: hdist(A, B, L) };
+    const sum = ang[0] + ang[1] + ang[2], defect = Math.PI - sum;
+    const [a, b, c] = [sides.a / L, sides.b / L, sides.c / L];
+    const law = (x, y, z) => Math.acos(Math.max(-1, Math.min(1, (Math.cosh(y) * Math.cosh(z) - Math.cosh(x)) / (Math.sinh(y) * Math.sinh(z)))));
+    const lawResidual = Math.max(Math.abs(law(a, b, c) - ang[0]), Math.abs(law(b, c, a) - ang[1]), Math.abs(law(c, a, b) - ang[2]));
+    return { angles: ang, sides, sum, defect, area: L * L * defect, lawResidual };
+  }
+
+  return { directionTo, angleAt, segmentPoints, triangle, dot, len, norm, rot, wrapPi, hdist, arcFromCenter, geodesicFromPointDir, geodesicFromIdeal,
            cutoffEnds, samplePoints, pointAtDistance, sampleByLength, idealSeparation,
            theoryRenormalized, renormalized };
 });

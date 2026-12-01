@@ -11,8 +11,10 @@
   const $ = (id) => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
 
-  const DEFAULTS = { p: { x: -0.35, y: 0.15 }, u: norm({ x: 1, y: 0.5 }), L: 1, rc: 0.97, fan: 1, grid: 'ideal' };
-  const state = { ...DEFAULTS, drag: false };
+  const DEFAULTS = { p: { x: -0.35, y: 0.15 }, u: norm({ x: 1, y: 0.5 }), L: 1, rc: 0.97, fan: 1, grid: 'ideal', mode: 'shot',
+                     tri: [{ x: -0.5, y: -0.3 }, { x: 0.55, y: -0.25 }, { x: 0.05, y: 0.6 }] };
+  const cloneTri = (v) => v.map((q) => ({ ...q }));
+  const state = { ...DEFAULTS, tri: cloneTri(DEFAULTS.tri), drag: false, dragTri: -1 };
   let size = 0, cx = 0, cy = 0, R = 0, dpr = 1;
 
   // ---- Idioma --------------------------------------------------------------
@@ -86,6 +88,30 @@
     }
   }
 
+  // Modo triángulo: lados = segmentos geodésicos; ángulos = ángulos entre tangentes (modelo conforme).
+  function drawTriangle() {
+    const V = state.tri, T = E.triangle(V[0], V[1], V[2], state.L);
+    flat(); ctx.strokeStyle = '#3a3a46'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);   // triángulo euclídeo de referencia
+    ctx.beginPath(); V.forEach((q, i) => { const [X, Y] = toCanvas(q); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+    for (let i = 0; i < 3; i++) { neon(1); strokePts(E.segmentPoints(V[i], V[(i + 1) % 3], 120)); }
+    flat();
+    ctx.font = "13px 'JetBrains Mono','Fira Code','Courier New',monospace"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ['A', 'B', 'C'].forEach((name, i) => {
+      const P = V[i], u = E.directionTo(P, V[(i + 1) % 3]), v = E.directionTo(P, V[(i + 2) % 3]);
+      const [X, Y] = toCanvas(P);
+      const a1 = -Math.atan2(u.y, u.x), d = E.wrapPi(-Math.atan2(v.y, v.x) - a1), mid = a1 + d / 2;   // y de canvas invertida
+      ctx.strokeStyle = '#ffb000'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X, Y, 16, a1, a1 + d, d < 0); ctx.stroke();
+      ctx.fillStyle = '#ffb000'; ctx.fillText((T.angles[i] * 180 / Math.PI).toFixed(1) + '°', X + 36 * Math.cos(mid), Y + 36 * Math.sin(mid));
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(X, Y, 4, 0, TAU); ctx.fill();
+      ctx.fillText(name, X - 16 * Math.cos(mid), Y - 16 * Math.sin(mid));
+    });
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#7b8591'; ctx.font = "12px 'JetBrains Mono','Fira Code','Courier New',monospace";
+    ctx.fillText(`Σ = ${(T.sum * 180 / Math.PI).toFixed(2)}° < 180° · δ = ${T.defect.toFixed(4)} rad · ${t('canvasTri2')}`, 10, size - 28);
+    ctx.fillText(t('canvasTri1'), 10, size - 12);
+  }
+
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); flat();
     ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, size, size);
@@ -95,6 +121,7 @@
 
     drawGrid();
     ring(1, '#5a5a66');
+    if (state.mode === 'tri') { drawTriangle(); renderData(); return; }
     ring(state.rc, '#ff2bd6', [4, 4]);
 
     for (let k = 0; k < state.fan; k++) {
@@ -121,7 +148,22 @@
   }
 
   // ---- Panel de datos ------------------------------------------------------
+  function triGroups() {
+    const { tri, L } = state, T = E.triangle(tri[0], tri[1], tri[2], L);
+    const f = (v, d = 4) => v.toFixed(d), deg = (a) => (a * 180) / Math.PI, P = (q) => `(${f(q.x, 3)}, ${f(q.y, 3)})`;
+    const res = Number.isFinite(T.lawResidual) ? deg(T.lawResidual).toExponential(1) : '—';
+    return [
+      { title: t('grp_vert'), rows: [['A', P(tri[0])], ['B', P(tri[1])], ['C', P(tri[2])]] },
+      { title: t('grp_ang'), rows: [[t('k_alpha'), f(deg(T.angles[0]), 3)], [t('k_beta'), f(deg(T.angles[1]), 3)],
+        [t('k_gamma'), f(deg(T.angles[2]), 3)], [t('k_sum'), f(deg(T.sum), 3), 'hi'], [t('k_sumE'), '180.000']] },
+      { title: t('grp_area'), rows: [[t('k_defect'), f(T.defect), 'hi'], [t('k_K'), f(-1 / (L * L))],
+        [t('k_area'), f(T.area), 'hi'], [t('k_areamax'), f(Math.PI * L * L)]] },
+      { title: t('grp_side'), rows: [['a = BC', f(T.sides.a)], ['b = CA', f(T.sides.b)], ['c = AB', f(T.sides.c)]] },
+      { title: t('grp_chk'), rows: [[t('k_lawres'), res, 'ok']] }];
+  }
+
   function dataGroups(m) {
+    if (state.mode === 'tri') return triGroups();
     const { p, u, L } = state, g = m.g;
     const f = (v, d = 4) => v.toFixed(d), deg = (a) => (a * 180) / Math.PI;
     const geo = [[t('k_type'), g.type === 'arc' ? t('v_arc') : t('v_diam'), 'hi']];
@@ -178,7 +220,9 @@
     const m = model(), g = m.g;
     const out = {
       app: 'poincare-lab', version: VERSION, created: new Date().toISOString(),
-      params: { L: state.L, r_c: state.rc, fan: state.fan, grid: state.grid },
+      mode: state.mode, params: { L: state.L, r_c: state.rc, fan: state.fan, grid: state.grid },
+      triangle: (() => { const T = E.triangle(state.tri[0], state.tri[1], state.tri[2], state.L);
+        return { vertices: state.tri, angles_rad: T.angles, sum_rad: T.sum, defect_rad: T.defect, area: T.area, sides: T.sides }; })(),
       shot: { p: state.p, u: state.u },
       geodesic: g.type === 'arc'
         ? { type: 'arc', center: g.c, radius: g.r, ideal_angle_deg: [(g.th - Math.acos(1 / g.cm)) * 180 / Math.PI, (g.th + Math.acos(1 / g.cm)) * 180 / Math.PI] }
@@ -192,6 +236,13 @@
   }
 
   function exportCsv() {
+    if (state.mode === 'tri') {
+      const rows = [`# poincare-lab ${VERSION}; triangulo hiperbolico; L=${state.L}`, 'side,i,x,y'];
+      [['AB', 0, 1], ['BC', 1, 2], ['CA', 2, 0]].forEach(([n, i, j]) =>
+        E.segmentPoints(state.tri[i], state.tri[j], 100).forEach((q, k) => rows.push([n, k, +q.x.toFixed(9), +q.y.toFixed(9)].join(','))));
+      download(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }), 'poincare-lab-triangulo.csv');
+      return;
+    }
     const lines = [`# poincare-lab ${VERSION}; L=${state.L}; r_c=${state.rc}`,
                    `# p=(${state.p.x},${state.p.y}); u=(${state.u.x},${state.u.y}); s = longitud propia fisica desde p`,
                    's,x,y,abs_z'];
@@ -208,14 +259,24 @@
 
   cv.addEventListener('pointerdown', (ev) => {
     const z = pointerPos(ev); if (len(z) >= 0.999) return;
+    if (state.mode === 'tri') {   // mover el vértice más cercano al clic
+      let k = 0, best = Infinity;
+      state.tri.forEach((q, i) => { const d = Math.hypot(q.x - z.x, q.y - z.y); if (d < best) { best = d; k = i; } });
+      state.dragTri = k; state.tri[k] = z; cv.setPointerCapture(ev.pointerId); draw(); return;
+    }
     state.p = z; state.drag = true; cv.setPointerCapture(ev.pointerId); draw();
   });
   cv.addEventListener('pointermove', (ev) => {
+    if (state.mode === 'tri') {
+      if (state.dragTri < 0) return;
+      const z = pointerPos(ev), m = len(z);
+      state.tri[state.dragTri] = m > 0.995 ? { x: (z.x * 0.995) / m, y: (z.y * 0.995) / m } : z; draw(); return;
+    }
     if (!state.drag) return;
     const z = pointerPos(ev), v = { x: z.x - state.p.x, y: z.y - state.p.y };
     if (len(v) > 0.01) { state.u = norm(v); draw(); }
   });
-  const endDrag = () => { state.drag = false; };
+  const endDrag = () => { state.drag = false; state.dragTri = -1; };
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 
   function bindRange(id, key, show) {
@@ -230,11 +291,20 @@
   const sGrid = $('grid');
   sGrid.addEventListener('change', () => { state.grid = sGrid.value; draw(); });
 
+  const sMode = $('mode');
+  function setMode(m) {
+    state.mode = m; sMode.value = m;
+    $('help').dataset.i18n = m === 'tri' ? 'helpTri' : 'help';
+    $('rc').disabled = $('fan').disabled = m === 'tri';   // sin efecto en el modo triángulo
+    applyLang();
+  }
+  sMode.addEventListener('change', () => setMode(sMode.value));
+
   $('reset').addEventListener('click', () => {
-    Object.assign(state, { p: { ...DEFAULTS.p }, u: { ...DEFAULTS.u }, L: DEFAULTS.L, rc: DEFAULTS.rc, fan: DEFAULTS.fan, grid: DEFAULTS.grid });
+    Object.assign(state, { tri: cloneTri(DEFAULTS.tri), p: { ...DEFAULTS.p }, u: { ...DEFAULTS.u }, L: DEFAULTS.L, rc: DEFAULTS.rc, fan: DEFAULTS.fan, grid: DEFAULTS.grid });
     sL.value = DEFAULTS.L; sRc.value = DEFAULTS.rc; sFan.value = DEFAULTS.fan; sGrid.value = DEFAULTS.grid;
     $('L-out').textContent = DEFAULTS.L.toFixed(1); $('rc-out').textContent = DEFAULTS.rc.toFixed(3); $('fan-out').textContent = String(DEFAULTS.fan);
-    draw();
+    setMode('shot');
   });
   $('png').addEventListener('click', exportPng);
   $('json').addEventListener('click', exportJson);

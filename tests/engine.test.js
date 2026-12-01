@@ -80,3 +80,63 @@ test('la forma de la geodésica no depende de L (solo las longitudes)', () => {
   const [p, u] = cases[1], g = E.geodesicFromPointDir(p, u), e = E.cutoffEnds(g, 0.9);
   near(E.hdist(e.a, e.b, 3) / 3, E.hdist(e.a, e.b, 1), 1e-12);
 });
+
+// ---- Triángulo hiperbólico --------------------------------------------------
+const tris = [
+  [{ x: -0.5, y: -0.3 }, { x: 0.55, y: -0.25 }, { x: 0.05, y: 0.6 }],
+  [{ x: 0.1, y: 0.2 }, { x: -0.7, y: 0.4 }, { x: 0.3, y: -0.8 }],
+  [{ x: 0.0, y: 0.0 }, { x: 0.5, y: 0.1 }, { x: 0.2, y: 0.6 }]
+];
+
+test('segmentPoints: extremos, equidistancia y pertenencia a la geodésica', () => {
+  const [A, B] = tris[0], pts = E.segmentPoints(A, B, 40), g = E.geodesicFromPointDir(A, E.directionTo(A, B));
+  near(pts[0].x, A.x, 1e-12); near(pts[40].x, B.x, 1e-9); near(pts[40].y, B.y, 1e-9);
+  near(E.hdist(A, pts[20], 1), E.hdist(pts[20], B, 1), 1e-9);
+  for (const q of pts) near(E.len({ x: q.x - g.c.x, y: q.y - g.c.y }), g.r, 1e-9);
+});
+
+test('ángulos por tangentes = ángulos por la ley hiperbólica de cosenos', () => {
+  for (const [A, B, C] of tris) for (const L of [1, 2.3]) {
+    const T = E.triangle(A, B, C, L);
+    assert.ok(T.lawResidual < 1e-9, `residuo ${T.lawResidual}`);
+    assert.ok(T.sum < Math.PI && T.defect > 0);
+  }
+});
+
+test('Gauss–Bonnet: el área = L²·(π − Σ) coincide con la integración numérica de la métrica', () => {
+  const [A, B, C] = tris[0], T = E.triangle(A, B, C, 1);
+  // Semiplano de cada lado: signo respecto de su geodésica, calculado con el vértice opuesto.
+  const side = (P, Q, R) => {
+    const g = E.geodesicFromPointDir(P, E.directionTo(P, Q));
+    const f = g.type === 'arc' ? (z) => Math.hypot(z.x - g.c.x, z.y - g.c.y) - g.r
+                               : (z) => Math.cos(g.ang) * z.y - Math.sin(g.ang) * z.x;
+    const s = Math.sign(f(R));
+    return (z) => Math.sign(f(z)) === s;
+  };
+  const inside = [side(A, B, C), side(B, C, A), side(C, A, B)];
+  const x0 = -0.6, x1 = 0.65, y0 = -0.35, y1 = 0.65, n = 1600, hx = (x1 - x0) / n, hy = (y1 - y0) / n;
+  let area = 0;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const z = { x: x0 + (i + 0.5) * hx, y: y0 + (j + 0.5) * hy };
+    if (inside[0](z) && inside[1](z) && inside[2](z)) area += (4 / (1 - (z.x * z.x + z.y * z.y)) ** 2) * hx * hy;
+  }
+  near(area, T.defect, 4e-3, `integral ${area} vs δ ${T.defect}`);
+});
+
+test('triángulo pequeño: δ ≈ 4·(área euclídea) cerca del origen (K = −1)', () => {
+  const s = 1e-3, A = { x: 0, y: 0 }, B = { x: s, y: 0 }, C = { x: 0, y: s };
+  const T = E.triangle(A, B, C, 1), areaE = (s * s) / 2;
+  assert.ok(Math.abs(T.defect / (4 * areaE) - 1) < 1e-3, `razón ${T.defect / (4 * areaE)}`);
+});
+
+test('triángulo ideal (vértices en la frontera): Σ → 0, área → π·L²', () => {
+  const r = 1 - 1e-6, v = (a) => ({ x: r * Math.cos(a), y: r * Math.sin(a) });
+  const T = E.triangle(v(0.3), v(2.4), v(4.4), 1);
+  assert.ok(T.sum < 1e-2, `Σ=${T.sum}`);
+  near(T.area, Math.PI, 1e-2);
+});
+
+test('el área escala con L² pero los ángulos no dependen de L', () => {
+  const [A, B, C] = tris[1], T1 = E.triangle(A, B, C, 1), T3 = E.triangle(A, B, C, 3);
+  near(T3.sum, T1.sum, 1e-12); near(T3.area, 9 * T1.area, 1e-9);
+});
