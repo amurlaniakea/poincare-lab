@@ -26,9 +26,9 @@ Laboratorio didáctico e interactivo de geodésicas en el Disco de Poincaré (ge
 Abre `index.html` o sirve la carpeta con `python3 -m http.server 8000`.
 
 ## Cómo citar
-- Versión actual (v0.2.0): [10.5281/zenodo.24737347](https://doi.org/10.5281/zenodo.24737347)
+- Versión actual (v0.3.0): [10.5281/zenodo.24745919](https://doi.org/10.5281/zenodo.24745919)
 - Todas las versiones (resuelve siempre a la última): [10.5281/zenodo.24732886](https://doi.org/10.5281/zenodo.24732886)
-- Versión anterior (v0.1.0): [10.5281/zenodo.24732887](https://doi.org/10.5281/zenodo.24732887)
+- Versiones anteriores: v0.2.0 [10.5281/zenodo.24737347](https://doi.org/10.5281/zenodo.24737347) · v0.1.0 [10.5281/zenodo.24732887](https://doi.org/10.5281/zenodo.24732887)
 
 Ver también `CITATION.cff`.
 
@@ -37,9 +37,9 @@ Ver también `CITATION.cff`.
   author  = {Sordo Martínez, Pedro},
   title   = {poincare-lab: geodésicas en el Disco de Poincaré},
   year    = {2026},
-  version = {v0.2.0},
-  doi     = {10.5281/zenodo.24737347},
-  url     = {https://doi.org/10.5281/zenodo.24737347}
+  version = {v0.3.0},
+  doi     = {10.5281/zenodo.24745919},
+  url     = {https://doi.org/10.5281/zenodo.24745919}
 }
 ```
 
