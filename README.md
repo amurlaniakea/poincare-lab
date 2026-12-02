@@ -15,6 +15,7 @@ Laboratorio didáctico e interactivo de geodésicas en el Disco de Poincaré (ge
 - Paneles plegables didácticos (qué se ve, para qué sirve el disco, conjetura de Maldacena, cálculo auditable, experimentos) en ES / EN / FR.
 - Exportación de imagen (PNG), datos (JSON) y curva parametrizada por longitud propia (CSV).
 - Modo «triángulo hiperbólico»: vértices arrastrables, ángulos, déficit δ = π − Σ y área = L²·δ (Gauss–Bonnet), verificado con la ley de cosenos y con integración numérica de la métrica.
+- Modo «distancia entre dos puntos»: d = L·arcosh(…) frente a la distancia euclídea en pantalla, punto medio hiperbólico, círculos hiperbólicos (descentrados) y pasos de longitud propia constante.
 
 ## Estructura
 - `js/engine.js`: motor geométrico analítico (sin DOM), con tests.

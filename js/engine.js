@@ -166,7 +166,24 @@
     return { angles: ang, sides, sum, defect, area: L * L * defect, lawResidual };
   }
 
-  return { directionTo, angleAt, segmentPoints, triangle, dot, len, norm, rot, wrapPi, hdist, arcFromCenter, geodesicFromPointDir, geodesicFromIdeal,
+  // ---- DISTANCIA ENTRE DOS PUNTOS -----------------------------------------------
+  // Punto medio hiperbólico M: equidista de p y q en longitud propia y está en la geodésica.
+  // (Es el punto a distancia d/2 de p siguiendo la geodésica hacia q.)
+  function midpoint(p, q) {
+    return pointAtDistance(p, directionTo(p, q), hdist(p, q, 1) / 2);
+  }
+
+  // Círculo hiperbólico de centro p y radio rho (curvatura −1): lugar de los puntos a distancia rho de p.
+  // Es una circunferencia EUCLÍDEA, pero su centro no es p. Sale de aplicar la isometría T_p
+  // a la circunferencia |w| = t, con t = tanh(rho/2) (porque d(0,w) = 2·artanh|w|):
+  //   centro = p·(1 − t²)/(1 − |p|²t²),   radio = t·(1 − |p|²)/(1 − |p|²t²).
+  function hcircle(p, rho) {
+    const t = Math.tanh(rho / 2), p2 = dot(p, p), den = 1 - p2 * t * t;
+    const k = (1 - t * t) / den;
+    return { c: { x: p.x * k, y: p.y * k }, r: (t * (1 - p2)) / den };
+  }
+
+  return { midpoint, hcircle, directionTo, angleAt, segmentPoints, triangle, dot, len, norm, rot, wrapPi, hdist, arcFromCenter, geodesicFromPointDir, geodesicFromIdeal,
            cutoffEnds, samplePoints, pointAtDistance, sampleByLength, idealSeparation,
            theoryRenormalized, renormalized };
 });

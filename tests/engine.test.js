@@ -140,3 +140,60 @@ test('el área escala con L² pero los ángulos no dependen de L', () => {
   const [A, B, C] = tris[1], T1 = E.triangle(A, B, C, 1), T3 = E.triangle(A, B, C, 3);
   near(T3.sum, T1.sum, 1e-12); near(T3.area, 9 * T1.area, 1e-9);
 });
+
+// ---- Distancia entre dos puntos ---------------------------------------------
+const rnd = (() => { let s = 12345; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; })();
+const rpt = (R = 0.95) => { const r = R * Math.sqrt(rnd()), a = rnd() * 2 * Math.PI; return { x: r * Math.cos(a), y: r * Math.sin(a) }; };
+
+test('distancia: simetría, identidad y desigualdad triangular', () => {
+  for (let i = 0; i < 300; i++) {
+    const a = rpt(), b = rpt(), c = rpt();
+    near(E.hdist(a, b, 1), E.hdist(b, a, 1), 1e-12);
+    near(E.hdist(a, a, 1), 0, 1e-9);
+    assert.ok(E.hdist(a, c, 1) <= E.hdist(a, b, 1) + E.hdist(b, c, 1) + 1e-9);
+  }
+});
+
+test('distancia: d ≥ 2L·|p−q| (la métrica es ≥ 2·euclídea) y la razón → 2 cerca del origen', () => {
+  for (let i = 0; i < 300; i++) {
+    const a = rpt(), b = rpt(), L = 0.5 + 2.5 * rnd();
+    assert.ok(E.hdist(a, b, L) >= 2 * L * Math.hypot(a.x - b.x, a.y - b.y) - 1e-12);
+  }
+  const a = { x: 1e-4, y: 0 }, b = { x: 0, y: 2e-4 };
+  near(E.hdist(a, b, 1) / Math.hypot(a.x - b.x, a.y - b.y), 2, 1e-6);
+});
+
+test('distancia: aditiva a lo largo de la geodésica', () => {
+  for (let i = 0; i < 100; i++) {
+    const p = rpt(0.8), u = E.norm({ x: rnd() - 0.5, y: rnd() - 0.5 });
+    const [s1, s2] = [0.4 + rnd(), 1.5 + 2 * rnd()], z1 = E.pointAtDistance(p, u, s1), z2 = E.pointAtDistance(p, u, s2);
+    near(E.hdist(p, z1, 1) + E.hdist(z1, z2, 1), E.hdist(p, z2, 1), 1e-8);
+  }
+});
+
+test('punto medio: equidista, está en la geodésica, es simétrico y se acerca al punto más cercano al borde', () => {
+  let cerca = 0, n = 0;
+  for (let i = 0; i < 300; i++) {
+    const p = rpt(), q = rpt(), m = E.midpoint(p, q), d = E.hdist(p, q, 1);
+    near(E.hdist(p, m, 1), d / 2, 1e-8); near(E.hdist(m, q, 1), d / 2, 1e-8);
+    const m2 = E.midpoint(q, p); near(m.x, m2.x, 1e-8); near(m.y, m2.y, 1e-8);
+    const g = E.geodesicFromPointDir(p, E.directionTo(p, q));
+    if (g.type === 'arc') near(E.len({ x: m.x - g.c.x, y: m.y - g.c.y }), g.r, 1e-8);
+    const [lo, hi] = E.len(p) <= E.len(q) ? [p, q] : [q, p];
+    n++; if (Math.hypot(m.x - hi.x, m.y - hi.y) < Math.hypot(m.x - lo.x, m.y - lo.y)) cerca++;
+  }
+  assert.equal(cerca, n, `en ${n - cerca} de ${n} pares M no queda más cerca del punto más próximo al borde`);
+});
+
+test('círculo hiperbólico: los puntos están a distancia rho, q está en él y el centro no es p', () => {
+  for (let i = 0; i < 100; i++) {
+    const p = rpt(0.9), q = rpt(0.9), rho = E.hdist(p, q, 1), h = E.hcircle(p, rho);
+    near(E.len({ x: q.x - h.c.x, y: q.y - h.c.y }), h.r, 1e-9, 'q en el círculo');
+    for (let k = 0; k < 12; k++) {
+      const a = (k * 2 * Math.PI) / 12, z = { x: h.c.x + h.r * Math.cos(a), y: h.c.y + h.r * Math.sin(a) };
+      near(E.hdist(p, z, 1), rho, 1e-8, 'distancia al centro hiperbólico');
+    }
+    assert.ok(E.len(h.c) <= E.len(p) + 1e-12);
+    assert.ok(E.len(h.c) + h.r < 1);
+  }
+});

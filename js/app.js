@@ -12,9 +12,11 @@
   const cv = $('cv'), ctx = cv.getContext('2d');
 
   const DEFAULTS = { p: { x: -0.35, y: 0.15 }, u: norm({ x: 1, y: 0.5 }), L: 1, rc: 0.97, fan: 1, grid: 'ideal', mode: 'shot',
-                     tri: [{ x: -0.5, y: -0.3 }, { x: 0.55, y: -0.25 }, { x: 0.05, y: 0.6 }] };
+                     tri: [{ x: -0.5, y: -0.3 }, { x: 0.55, y: -0.25 }, { x: 0.05, y: 0.6 }],
+                     dist: [{ x: -0.55, y: 0.25 }, { x: 0.35, y: -0.2 }] };
   const cloneTri = (v) => v.map((q) => ({ ...q }));
-  const state = { ...DEFAULTS, tri: cloneTri(DEFAULTS.tri), drag: false, dragTri: -1 };
+  const state = { ...DEFAULTS, tri: cloneTri(DEFAULTS.tri), dist: cloneTri(DEFAULTS.dist), drag: false, dragTri: -1 };
+  const activePts = () => (state.mode === 'dist' ? state.dist : state.tri);   // puntos arrastrables del modo activo
   let size = 0, cx = 0, cy = 0, R = 0, dpr = 1;
 
   // ---- Idioma --------------------------------------------------------------
@@ -112,6 +114,38 @@
     ctx.fillText(t('canvasTri1'), 10, size - 12);
   }
 
+  // Modo distancia: d(P,Q) analítica, círculos hiperbólicos (descentrados), punto medio y pasos de longitud propia.
+  function drawDistance() {
+    const [P, Q] = state.dist, L = state.L, dHat = E.hdist(P, Q, 1), M = E.midpoint(P, Q);
+    const Me = { x: (P.x + Q.x) / 2, y: (P.y + Q.y) / 2 };
+    const circ = (C, col) => {
+      const h = E.hcircle(C, dHat), [X, Y] = toCanvas(h.c);
+      flat(); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.arc(X, Y, R * h.r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    };
+    circ(P, '#2f6b75'); circ(Q, '#7a3a72');
+    flat(); ctx.strokeStyle = '#3a3a46'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);   // segmento euclídeo de referencia
+    const [a, b] = toCanvas(P), [c, d] = toCanvas(Q);
+    ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); ctx.setLineDash([]);
+    neon(1); strokePts(E.segmentPoints(P, Q, 120)); flat();
+    const u = E.directionTo(P, Q);
+    ctx.fillStyle = '#ffb000';
+    for (let k = 0; k <= Math.floor(dHat * L); k++) {   // pasos iguales de longitud propia física Δs = 1
+      const [X, Y] = toCanvas(E.pointAtDistance(P, u, k / L)); ctx.beginPath(); ctx.arc(X, Y, 2.4, 0, TAU); ctx.fill();
+    }
+    const [mx, my] = toCanvas(M), [ex, ey] = toCanvas(Me);
+    ctx.strokeStyle = '#7b8591'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(ex, ey, 4, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#00f3ff'; ctx.beginPath(); ctx.arc(mx, my, 4, 0, TAU); ctx.fill();
+    ctx.font = "13px 'JetBrains Mono','Fira Code','Courier New',monospace";
+    ctx.fillStyle = '#ffffff';
+    [['P', P], ['Q', Q]].forEach(([n, z]) => { const [X, Y] = toCanvas(z); ctx.beginPath(); ctx.arc(X, Y, 4, 0, TAU); ctx.fill(); ctx.fillText(n, X + 8, Y - 8); });
+    ctx.fillStyle = '#00f3ff'; ctx.fillText('M', mx + 8, my + 16);
+    const dE = Math.hypot(P.x - Q.x, P.y - Q.y);
+    ctx.fillStyle = '#7b8591'; ctx.font = "12px 'JetBrains Mono','Fira Code','Courier New',monospace";
+    ctx.fillText(`d = ${(dHat * L).toFixed(3)} · |P−Q| = ${dE.toFixed(3)} · d / |P−Q| = ${dE > 0 ? (dHat * L / dE).toFixed(2) : '—'}`, 10, size - 28);
+    ctx.fillText(t('canvasDist1'), 10, size - 12);
+  }
+
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); flat();
     ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, size, size);
@@ -122,6 +156,7 @@
     drawGrid();
     ring(1, '#5a5a66');
     if (state.mode === 'tri') { drawTriangle(); renderData(); return; }
+    if (state.mode === 'dist') { drawDistance(); renderData(); return; }
     ring(state.rc, '#ff2bd6', [4, 4]);
 
     for (let k = 0; k < state.fan; k++) {
@@ -148,6 +183,26 @@
   }
 
   // ---- Panel de datos ------------------------------------------------------
+  // Datos del modo distancia (también los usa la exportación JSON).
+  function distInfo() {
+    const [P, Q] = state.dist, L = state.L, dHat = E.hdist(P, Q, 1), M = E.midpoint(P, Q);
+    const Me = { x: (P.x + Q.x) / 2, y: (P.y + Q.y) / 2 }, dE = Math.hypot(P.x - Q.x, P.y - Q.y);
+    return { P, Q, M, Me, d: dHat * L, dHat, dE, ratio: dE > 0 ? (dHat * L) / dE : null,
+             d0P: 2 * L * Math.atanh(len(P)), d0Q: 2 * L * Math.atanh(len(Q)),
+             moff: Math.hypot(M.x - Me.x, M.y - Me.y), steps: Math.floor(dHat * L),
+             chk1: Math.abs(E.hdist(P, M, L) - E.hdist(M, Q, L)), chk2: Math.abs(E.hdist(P, M, L) + E.hdist(M, Q, L) - dHat * L) };
+  }
+
+  function distGroups() {
+    const D = distInfo(), f = (v, n = 4) => v.toFixed(n), Pt = (q) => `(${f(q.x, 3)}, ${f(q.y, 3)})`;
+    return [
+      { title: t('grp_pts'), rows: [['P', Pt(D.P)], ['Q', Pt(D.Q)], [t('k_d0P'), f(D.d0P)], [t('k_d0Q'), f(D.d0Q)]] },
+      { title: t('grp_dist'), rows: [[t('k_dh'), f(D.d), 'hi'], [t('k_dhat'), f(D.dHat)], [t('k_de'), f(D.dE)],
+        [t('k_ratio'), D.ratio == null ? '—' : f(D.ratio, 3), 'hi'], [t('k_steps'), String(D.steps)]] },
+      { title: t('grp_mid'), rows: [[t('k_M'), Pt(D.M), 'hi'], [t('k_Me'), Pt(D.Me)], [t('k_Moff'), f(D.moff)]] },
+      { title: t('grp_chk'), rows: [[t('k_chk1'), D.chk1.toExponential(1), 'ok'], [t('k_chk2'), D.chk2.toExponential(1), 'ok']] }];
+  }
+
   function triGroups() {
     const { tri, L } = state, T = E.triangle(tri[0], tri[1], tri[2], L);
     const f = (v, d = 4) => v.toFixed(d), deg = (a) => (a * 180) / Math.PI, P = (q) => `(${f(q.x, 3)}, ${f(q.y, 3)})`;
@@ -164,6 +219,7 @@
 
   function dataGroups(m) {
     if (state.mode === 'tri') return triGroups();
+    if (state.mode === 'dist') return distGroups();
     const { p, u, L } = state, g = m.g;
     const f = (v, d = 4) => v.toFixed(d), deg = (a) => (a * 180) / Math.PI;
     const geo = [[t('k_type'), g.type === 'arc' ? t('v_arc') : t('v_diam'), 'hi']];
@@ -221,6 +277,7 @@
     const out = {
       app: 'poincare-lab', version: VERSION, created: new Date().toISOString(),
       mode: state.mode, params: { L: state.L, r_c: state.rc, fan: state.fan, grid: state.grid },
+      distance: distInfo(),
       triangle: (() => { const T = E.triangle(state.tri[0], state.tri[1], state.tri[2], state.L);
         return { vertices: state.tri, angles_rad: T.angles, sum_rad: T.sum, defect_rad: T.defect, area: T.area, sides: T.sides }; })(),
       shot: { p: state.p, u: state.u },
@@ -236,6 +293,13 @@
   }
 
   function exportCsv() {
+    if (state.mode === 'dist') {   // geodésica P→Q parametrizada por longitud propia física
+      const [P, Q] = state.dist, u = E.directionTo(P, Q), dPhys = E.hdist(P, Q, state.L), N = 100;
+      const rows = [`# poincare-lab ${VERSION}; distancia; L=${state.L}; d=${dPhys}`, 's,x,y'];
+      for (let k = 0; k <= N; k++) { const s = (k / N) * dPhys, z = E.pointAtDistance(P, u, s / state.L); rows.push([+s.toFixed(9), +z.x.toFixed(9), +z.y.toFixed(9)].join(',')); }
+      download(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }), 'poincare-lab-distancia.csv');
+      return;
+    }
     if (state.mode === 'tri') {
       const rows = [`# poincare-lab ${VERSION}; triangulo hiperbolico; L=${state.L}`, 'side,i,x,y'];
       [['AB', 0, 1], ['BC', 1, 2], ['CA', 2, 0]].forEach(([n, i, j]) =>
@@ -259,18 +323,19 @@
 
   cv.addEventListener('pointerdown', (ev) => {
     const z = pointerPos(ev); if (len(z) >= 0.999) return;
-    if (state.mode === 'tri') {   // mover el vértice más cercano al clic
+    if (state.mode !== 'shot') {   // mover el punto más cercano al clic
+      const pts = activePts();
       let k = 0, best = Infinity;
-      state.tri.forEach((q, i) => { const d = Math.hypot(q.x - z.x, q.y - z.y); if (d < best) { best = d; k = i; } });
-      state.dragTri = k; state.tri[k] = z; cv.setPointerCapture(ev.pointerId); draw(); return;
+      pts.forEach((q, i) => { const d = Math.hypot(q.x - z.x, q.y - z.y); if (d < best) { best = d; k = i; } });
+      state.dragTri = k; pts[k] = z; cv.setPointerCapture(ev.pointerId); draw(); return;
     }
     state.p = z; state.drag = true; cv.setPointerCapture(ev.pointerId); draw();
   });
   cv.addEventListener('pointermove', (ev) => {
-    if (state.mode === 'tri') {
+    if (state.mode !== 'shot') {
       if (state.dragTri < 0) return;
       const z = pointerPos(ev), m = len(z);
-      state.tri[state.dragTri] = m > 0.995 ? { x: (z.x * 0.995) / m, y: (z.y * 0.995) / m } : z; draw(); return;
+      activePts()[state.dragTri] = m > 0.995 ? { x: (z.x * 0.995) / m, y: (z.y * 0.995) / m } : z; draw(); return;
     }
     if (!state.drag) return;
     const z = pointerPos(ev), v = { x: z.x - state.p.x, y: z.y - state.p.y };
@@ -294,14 +359,14 @@
   const sMode = $('mode');
   function setMode(m) {
     state.mode = m; sMode.value = m;
-    $('help').dataset.i18n = m === 'tri' ? 'helpTri' : 'help';
-    $('rc').disabled = $('fan').disabled = m === 'tri';   // sin efecto en el modo triángulo
+    $('help').dataset.i18n = m === 'tri' ? 'helpTri' : m === 'dist' ? 'helpDist' : 'help';
+    $('rc').disabled = $('fan').disabled = m !== 'shot';   // sin efecto fuera del modo disparo
     applyLang();
   }
   sMode.addEventListener('change', () => setMode(sMode.value));
 
   $('reset').addEventListener('click', () => {
-    Object.assign(state, { tri: cloneTri(DEFAULTS.tri), p: { ...DEFAULTS.p }, u: { ...DEFAULTS.u }, L: DEFAULTS.L, rc: DEFAULTS.rc, fan: DEFAULTS.fan, grid: DEFAULTS.grid });
+    Object.assign(state, { tri: cloneTri(DEFAULTS.tri), dist: cloneTri(DEFAULTS.dist), p: { ...DEFAULTS.p }, u: { ...DEFAULTS.u }, L: DEFAULTS.L, rc: DEFAULTS.rc, fan: DEFAULTS.fan, grid: DEFAULTS.grid });
     sL.value = DEFAULTS.L; sRc.value = DEFAULTS.rc; sFan.value = DEFAULTS.fan; sGrid.value = DEFAULTS.grid;
     $('L-out').textContent = DEFAULTS.L.toFixed(1); $('rc-out').textContent = DEFAULTS.rc.toFixed(3); $('fan-out').textContent = String(DEFAULTS.fan);
     setMode('shot');
