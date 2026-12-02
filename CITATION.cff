@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "Si usas este software, cítalo así."
 title: "poincare-lab: geodésicas en el Disco de Poincaré"
 version: 0.2.0
+doi: 10.5281/zenodo.24737347
 date-released: 2026-12-02
 license: AGPL-3.0-or-later
 authors:
@@ -9,3 +10,7 @@ authors:
     given-names: "Pedro"
     email: amurlaniakea@gmail.com
 repository-code: "https://github.com/amurlaniakea/poincare-lab"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24732886
+    description: "DOI que agrupa todas las versiones (resuelve siempre a la última)"
