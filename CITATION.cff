@@ -1,9 +1,8 @@
 cff-version: 1.2.0
 message: "Si usas este software, cítalo así."
 title: "poincare-lab: geodésicas en el Disco de Poincaré"
-version: 0.1.0
-doi: 10.5281/zenodo.24732887
-date-released: 2026-12-01
+version: 0.2.0
+date-released: 2026-12-02
 license: AGPL-3.0-or-later
 authors:
   - family-names: "Sordo Martínez"

@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const E = window.PoincareEngine, I18N = window.I18N;
-  const VERSION = '0.1.0', TAU = Math.PI * 2, GLOW = 15;
+  const VERSION = '0.2.0', TAU = Math.PI * 2, GLOW = 15;
   const { len, norm, rot } = E;
   const $ = (id) => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
