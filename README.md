@@ -47,3 +47,8 @@ Ver también `CITATION.cff`.
 AGPL-3.0-or-later (texto completo en `LICENSE`).
 
 © 2026 Pedro Sordo Martínez
+
+## 📧 Contacto
+- **Autor**: Pedro Sordo Martínez
+- **e-mail**: amurlaniakea@gmail.com
+- **Hugging Face**: [MagoPredator](https://huggingface.co/MagoPredator)
